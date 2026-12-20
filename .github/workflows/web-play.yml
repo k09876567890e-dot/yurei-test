@@ -1,0 +1,86 @@
+# 確認用ページを GitHub の機械の中のブラウザで3人（ゴースト1・ヒト2）で開いて館に入り、
+# そのあとは枝 play-cmd に置いた命令（cmd/<人>/0.mjs, 1.mjs …）を1つずつ動かして、写真と結果を枝 play-out-<人> に置く。
+# 1台に3人だと館の中で1秒に1コマしか動かないので、1人ずつ別の機械で開く（3台）。
+# 道順を合わせる時に、Claude Code が1手ずつ見ながら遊ぶための道具。何も置かない・ゲームは変えない。
+name: 3人で1手ずつ遊ぶ
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: '遊ぶページ'
+        required: false
+        default: 'https://ghost-signals.pages.dev/'
+        type: string
+      idle:
+        description: '命令が来ないまま何分たったら閉じるか'
+        required: false
+        default: '90'
+        type: string
+      only:
+        description: '開く人（ふつうは [1,2,3]。途中から1人だけ足す時は [2] など）'
+        required: false
+        default: '[1,2,3]'
+        type: string
+      solo:
+        description: '部屋を作らず、最初の画面を開くだけ（1人で調べる時）'
+        required: false
+        default: false
+        type: boolean
+      late:
+        description: '始まっている部屋に途中から入る'
+        required: false
+        default: false
+        type: boolean
+      voice:
+        description: 'ふつうの URL（声あり、にせのマイク）で開く人の番号（例 3）。ほかは試し用の ?novoice'
+        required: false
+        default: ''
+        type: string
+      auto:
+        description: '全自動：命令を待たず、escape/role-<人>.mjs で始めから脱出まで遊ぶ'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: web-play-${{ inputs.only || '[1,2,3]' }}
+  cancel-in-progress: false
+
+jobs:
+  play:
+    strategy:
+      fail-fast: false
+      matrix:
+        me: ${{ fromJSON(inputs.only || '[1,2,3]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: 中身を取り出す（道具だけ）
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          lfs: false
+
+      - name: 機械のブラウザを入れる
+        run: |
+          cd .github/scripts
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1.49.1 pngjs@7.0.0 >/dev/null
+          npx playwright install --with-deps chrome >/dev/null
+
+      - name: 入って、命令を待つ
+        env:
+          ME: ${{ matrix.me }}
+          IDLE_MIN: ${{ inputs.idle || '90' }}
+          LATE: ${{ inputs.late && '1' || '' }}
+          SOLO: ${{ inputs.solo && '1' || '' }}
+          VOICE: ${{ inputs.voice }}
+          AUTO: ${{ inputs.auto && '1' || '' }}
+        run: |
+          cd .github/scripts
+          nproc; free -g | head -2
+          node web-play.mjs "${{ inputs.url || 'https://ghost-signals.pages.dev/' }}" "$GITHUB_WORKSPACE"
