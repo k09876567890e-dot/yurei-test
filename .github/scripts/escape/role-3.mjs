@@ -34,7 +34,8 @@ export default async (P, H) => {
     const sig = candleSig(await H.grab({ x: 40, y: 160, width: 900, height: 520 }, 1));
     if (!sig) return { sig: null, k: 0, d: 1 };
     let k = 0, d = 1; for (const [c, t] of Object.entries(tpl)) { const e = sigDist(sig.bits, t); if (e < d) { d = e; k = +c; } }
-    return { sig, k: d <= 0.03 || Object.keys(tpl).length === 4 ? k : 0, d }; // 4つとも覚えたら、いちばん近い形で決める
+    const n = Object.keys(tpl).length;
+    return { sig, k: n === 4 || d <= (n >= 3 ? 0.03 : 0.015) ? k : 0, d }; // 4つとも覚えたら、いちばん近い形で決める。覚えた数が少ない間は、よく似ている時だけ同じと見る
   };
   for (let t = 0; t < 24; t++) {
     s = await state(); if (s.solved.has(1)) break;
@@ -51,7 +52,10 @@ export default async (P, H) => {
       else { const p = await H.where(); await H.setMap(false); key = p && p.x > x ? 'a' : 'd'; }
       await H.hold([key], 120); await H.wait(2000); aim = await readAim();
     }
-    if (!(aim.k === c || (aim.sig && !aim.k))) { note(H, `椅子${c}に狙いが合わない（札 ${aim.sig ? aim.k : 'なし'}）。歩き直す`); continue; }
+    if (!(aim.k === c || (aim.sig && !aim.k))) {
+      // 4つとも覚えていない間は、札があれば押して形を覚える（間違えても4本消えるだけ）
+      if (!(aim.sig && Object.keys(tpl).length < 4)) { note(H, `椅子${c}に狙いが合わない（札 ${aim.sig ? aim.k : 'なし'}）。歩き直す`); continue; }
+    }
     if (t < 2) await H.shot('ろうそく' + t, 55);
     const before = s.candles;
     note(H, `椅子${c}を狙って押す（図 ${x}、札 ${aim.sig ? (aim.k || '?') : 'なし'} ${aim.d.toFixed(2)}） ${r0}`);
@@ -59,7 +63,7 @@ export default async (P, H) => {
     const r = await nextEvent(H, state, 'candles', before, 1);
     if (!r) { miss++; note(H, '灯らない'); await H.wait(miss > 2 ? 30000 : 5000); continue; } // 霊力が足りない時は戻るのを待つ
     const lit = r.lastCandle.chair;
-    if (aim.sig && !tpl[lit]) tpl[lit] = aim.sig.bits; // この札の形は椅子 lit のろうそく
+    if (aim.sig) tpl[lit] = aim.sig.bits; // この札の形は椅子 lit のろうそく（新しく見た形で覚え直す）
     note(H, `椅子${lit}の裏を灯した ${r.lastCandle.ok ? '正しい' : '違う'}（ねらい 椅子${c}、覚えた札 ${Object.keys(tpl).join(',')}）`);
     if (!r.lastCandle.ok && !aim.k) off[c - 1] += (c - lit) * 21;
   }
