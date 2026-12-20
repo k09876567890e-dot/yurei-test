@@ -1,0 +1,5 @@
+Ghost Signals で遊ぼう
+コード　6HCDBC
+https://ghost-signals.pages.dev/
+DiscordかLINEのグループ通話をつないで遊ぼう
+run=50634689280
