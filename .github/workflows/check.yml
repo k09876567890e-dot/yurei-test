@@ -1,0 +1,12 @@
+# 公開リポジトリで GitHub の機械が動くかを1回だけ確かめる（押した時だけ動く。1分ほど）
+name: 動くか確かめる
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: echo "動いた $(date -u)"; nproc
