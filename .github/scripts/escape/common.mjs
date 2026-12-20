@@ -115,7 +115,10 @@ export const escape = async (H, state, myId, otherId) => {
       note(H, `${otherId}番だけ倒れている。地下へ行く`);
       await H.goTo([[545, 220], ...R.toBasement]); await H.wait(30000); continue;
     }
-    const r = await H.goTo(R.door, 7); note(H, '大扉へ ' + r);
+    // 地下や部屋の奥にいる時は、玄関を通ってから大扉へ（まっすぐだと壁に当たる）
+    const p = await H.where();
+    const via = !p ? [] : p.y > 300 && p.x < 520 ? R.basementToHub : p.x > 620 ? [[p.x, 205], [560, 205]] : p.y > 330 ? [[545, 330]] : [];
+    const r = await H.goTo([...via, ...R.door], 7); note(H, '大扉へ ' + r);
     await H.setMap(false); await H.wait(1200);
     await H.hold(['e'], 600); await H.wait(2000);
     await H.hold(['w'], 4000); await H.wait(4000);
