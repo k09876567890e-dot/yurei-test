@@ -27,7 +27,7 @@ export const parse = (text) => {
       else { st.lit = 0; st.lastCandle = { chair: c, ok: false }; }
     }
     if (step === '謎2 つまみ' && (m = what.match(/いま\[(.+?)\]/))) st.dials = m[1].split('・');
-    if (step === '謎2 踏み板') { st.plate = !/全員下りた/.test(what); if ((m = what.match(/(\d+)番が乗った/))) st.plateBy = +m[1]; }
+    if (step === '謎2 踏み板') { st.plate = !/全員下りた|そろわなくなった/.test(what); if ((m = what.match(/(\d+)番が乗った/))) st.plateBy = +m[1]; }
     if (step === '謎2 つまみ') st.turns++;
     if (step === '謎2 トランク') st.trunks++;
     if (step === '捕まった' && (m = what.match(/^(\d+)番/))) st.downed.add(+m[1]);
